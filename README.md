@@ -5,19 +5,24 @@
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Jov3c/twinlight-spot-the-difference/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 
 **Twinlight** — a spot-the-difference game of procedurally painted twins.
-Eight storybook scenes (a dawn harbour, an autumn hollow, a lantern
-festival, a desert oasis, a snowfall village, a coral reef with a turtle
-and jellyfish, a cherry-blossom park and windmill meadows) each hide 7–10
-differences in the right-hand twin: things vanish, change colour, grow
-stripes, swap sides or quietly appear — a harbour cat turns grey, festival
-bulbs go missing, the windmill grows a fifth blade. Layered silhouette
-horizons, god rays, sun glitter and foreground detail keep every panel
-dense. Chain finds to raise your combo
-multiplier, spend one of three hints when you are stuck, hold Shift for a
-magnifying lens — and mind the clock, because a wrong click costs five
-seconds. Keyboard play (arrows + Enter), pause, restart, synthesized sound
-effects and star ratings are all built in; everything runs offline from
-plain static files with no build step and no dependencies.
+Twelve storybook scenes hide 111 differences between them: a dawn harbour,
+an autumn hollow, a lantern festival, a desert oasis, a snowfall village,
+a coral reef with a turtle and jellyfish, a cherry-blossom park, windmill
+meadows, a rainbow valley with an arched footbridge, a moonlit camp, a
+tropical shore with a striped lighthouse, and the Twinlight Fair finale
+under a turning, bulb-lit wheel. In each scene the right-hand twin quietly
+mutates — things vanish, change colour, grow stripes, swap sides or appear:
+a harbour cat turns grey, festival bulbs go missing, the windmill grows a
+fifth blade, the rainbow loses its inner colours, two cabins vanish from
+the wheel. Layered silhouette horizons, god rays, sun glitter and
+foreground detail keep every panel dense. Three paces suit three hunters —
+Zen stretches the clock and forgives misclicks, Classic is the game as
+designed, Blitz halves the clock for double score. Chain finds to raise
+your combo multiplier, spend hints when you are stuck, hold Shift for a
+magnifying lens, and mind the clock. Keyboard play (arrows + Enter), pause,
+restart, synthesized sound effects, star ratings and saved progress are all
+built in; everything runs offline from plain static files with no build
+step and no dependencies.
 
 ## Run it
 
