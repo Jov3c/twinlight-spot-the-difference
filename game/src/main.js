@@ -25,8 +25,19 @@ const store = {
   },
 };
 
+// Three paces for three kinds of hunter: Zen stretches the clock and
+// forgives misclicks, Classic is the game as designed, Blitz halves the
+// clock, doubles every point and makes a wrong click sting.
+const PACES = {
+  zen:     { label: 'Zen',     time: 1.8, hints: 5, penalty: 0,  score: 1 },
+  classic: { label: 'Classic', time: 1,   hints: 3, penalty: 5,  score: 1 },
+  blitz:   { label: 'Blitz',   time: 0.55, hints: 2, penalty: 10, score: 2 },
+};
+const pace = () => PACES[game.pace] || PACES.classic;
+
 const game = {
   mode: 'menu',           // menu | playing | paused | won | lost
+  pace: 'classic',
   levelIndex: 0,
   found: new Set(),
   foundAt: new Map(),     // diff id -> timestamp, drives the ring animation
@@ -59,8 +70,8 @@ function startLevel(index, shot = null) {
   game.score = 0;
   game.combo = 1;
   game.streak = 0;
-  game.hints = 3;
-  game.timeLeft = level().time;
+  game.hints = pace().hints;
+  game.timeLeft = Math.round(level().time * pace().time);
   game.hintId = null;
   game.ripples = [];
   game.floaters = [];
@@ -124,15 +135,16 @@ function applyShot(name) {
     game.streak = combo;
   };
   if (name === 'cover') {
-    pose(3, 142, 1150, 4);
+    pose(4, 168, 1750, 5);
     const unfound = level().diffs.find((d) => !game.found.has(d.id));
     if (unfound) {
       game.hints = 2;
       game.hintId = unfound.id;
       game.hintUntil = performance.now() + 60000;
     }
-    toast(level().diffs[2].label);
+    toast(level().diffs[3].label);
   }
+  else if (name === 'rainbow') pose(4, 154, 1620, 5);
   else if (name === 'night') pose(3, 96, 1240, 4);
   else if (name === 'reef') pose(4, 88, 1690, 5);
   else if (name === 'snow') pose(2, 121, 980, 3);
@@ -151,7 +163,7 @@ function markAt(sceneX, sceneY, panel) {
     game.found.add(hit.id);
     game.foundAt.set(hit.id, performance.now());
     game.combo = Math.min(1 + game.streak, 8);
-    const points = 100 * game.combo;
+    const points = 100 * game.combo * pace().score;
     game.streak += 1;
     game.combo = Math.min(1 + game.streak, 8); // HUD shows the next find's multiplier
     game.score += points;
@@ -167,12 +179,13 @@ function markAt(sceneX, sceneY, panel) {
     if (already) return; // re-clicking a found ring is free
     game.streak = 0;
     game.combo = 1;
-    game.timeLeft = Math.max(0, game.timeLeft - 5);
+    const penalty = pace().penalty;
+    game.timeLeft = Math.max(0, game.timeLeft - penalty);
     game.shakeUntil = performance.now() + 320;
     game.ripples.push({ x: sceneX, y: sceneY, panel, at: performance.now() });
-    game.floaters.push({ x: sceneX, y: sceneY - 34, panel, text: '−5s', at: performance.now(), good: false });
+    game.floaters.push({ x: sceneX, y: sceneY - 34, panel, text: penalty ? `−${penalty}s` : 'miss', at: performance.now(), good: false });
     sfx.playMiss();
-    announce('Not a difference. Five seconds lost.');
+    announce(penalty ? `Not a difference. ${penalty} seconds lost.` : 'Not a difference. Keep hunting.');
     if (game.timeLeft <= 0) { syncHud(); endLevel(false); return; }
   }
   syncHud();
@@ -201,7 +214,7 @@ function formatTime(sec) {
 function syncHud() {
   const lv = level();
   $('levelName').textContent = lv.name;
-  $('levelSub').textContent = lv.sub;
+  $('levelSub').textContent = `${lv.sub} · ${pace().label}`;
   $('scoreV').textContent = game.score;
   $('comboV').textContent = `×${game.combo}`;
   $('comboStat').classList.toggle('hot', game.combo >= 3);
@@ -228,9 +241,23 @@ function hideOverlays() {
   ['menuOv', 'endOv', 'pauseOv'].forEach((id) => $(id).classList.remove('show'));
 }
 
+function buildPaceRow() {
+  document.querySelectorAll('#paceRow .pace').forEach((btn) => {
+    btn.classList.toggle('on', btn.dataset.pace === game.pace);
+    btn.onclick = () => {
+      game.pace = btn.dataset.pace;
+      store.set('pace', game.pace);
+      sfx.playClick();
+      buildPaceRow();
+      buildLevelGrid();
+    };
+  });
+}
+
 function showMenu() {
   game.mode = 'menu';
   hideOverlays();
+  buildPaceRow();
   buildLevelGrid();
   $('menuOv').classList.add('show');
 }
@@ -246,7 +273,7 @@ function buildLevelGrid() {
     btn.style.background = lv.card;
     const stars = starMap[i] ? ' ' + '★'.repeat(starMap[i]) : '';
     btn.innerHTML = `<div class="nm">${locked ? '🔒 ' : ''}${i + 1}. ${lv.name}${stars}</div>` +
-      `<div class="mt">${lv.diffs.length} differences · ${formatTime(lv.time)}</div>`;
+      `<div class="mt">${lv.diffs.length} differences · ${formatTime(lv.time * pace().time)}</div>`;
     if (!locked) btn.addEventListener('click', () => { sfx.playClick(); startLevel(i); });
     $('levelGrid').appendChild(btn);
   });
@@ -591,6 +618,7 @@ $('nextBtn').addEventListener('click', () => startLevel(Math.min(LEVELS.length -
 
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
+if (PACES[store.get('pace', 'classic')]) game.pace = store.get('pace', 'classic');
 if (shot === 'menu') {
   game.timeLeft = level().time;
   showMenu();
@@ -599,7 +627,8 @@ if (shot === 'menu') {
 else if (shot === 'reef') startLevel(5, 'reef');
 else if (shot === 'snow') startLevel(4, 'snow');
 else if (shot === 'win') startLevel(1, 'win');
-else if (shot === 'cover') startLevel(6, 'cover');
+else if (shot === 'rainbow') startLevel(8, 'rainbow');
+else if (shot === 'cover') startLevel(11, 'cover');
 else {
   game.timeLeft = level().time;
   showMenu();

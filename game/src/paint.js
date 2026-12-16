@@ -432,15 +432,18 @@ const painters = {
   balloon(ctx, e, t) {
     const s = e.s, bob = Math.sin(t * 0.9 + (e.seed || 0) * 6) * 6;
     ctx.save(); ctx.translate(e.x, e.y + bob);
-    // envelope with vertical gores
+    // envelope with vertical gores: alternating bands clipped to the balloon
     const gores = e.gores || 6;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.98, s * 1.08, 0, 0, Math.PI * 2); ctx.clip();
     for (let i = 0; i < gores; i++) {
-      const k = i / gores;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, s * Math.abs(Math.cos(k * Math.PI)) * 0.98 + 2, s * 1.08, 0, 0, Math.PI * 2);
       ctx.fillStyle = i % 2 ? e.color2 : e.color;
-      ctx.fill();
+      ctx.fillRect(-s + (i / gores) * s * 2, -s * 1.1, (s * 2) / gores + 1, s * 2.2);
     }
+    ellipse(ctx, -s * 0.38, -s * 0.42, s * 0.3, s * 0.5, 'rgba(255,255,255,0.28)', -0.4);
+    ctx.restore();
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.98, s * 1.08, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(90,60,30,0.35)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = 'rgba(90,60,30,0.65)'; ctx.lineWidth = 2;
     line(ctx, -s * 0.45, s * 0.95, -s * 0.28, s * 1.55, 'rgba(90,60,30,0.8)', 2.5);
     line(ctx, s * 0.45, s * 0.95, s * 0.28, s * 1.55, 'rgba(90,60,30,0.8)', 2.5);
@@ -776,6 +779,99 @@ const painters = {
     ctx.closePath(); ctx.fillStyle = e.color; ctx.fill();
     circle(ctx, s * 0.45, 0, s * 0.13, 'rgba(255,255,255,0.9)');
     ctx.restore();
+  },
+
+  // A storybook rainbow: concentric bands arcing between two cloud puffs.
+  // `bands` is a difference knob — a twin can lose its inner colours.
+  rainbow(ctx, e) {
+    const bands = e.bands || 6;
+    const cols = ['#ff5964', '#ff9e4d', '#ffd166', '#6fce62', '#4db8e8', '#b07fe8'];
+    ctx.save();
+    ctx.globalAlpha = 0.82;
+    for (let i = 0; i < bands; i++) {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.s - i * e.s * 0.085, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = cols[i % cols.length];
+      ctx.lineWidth = e.s * 0.082;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ellipse(ctx, e.x - e.s, e.y, e.s * 0.24, e.s * 0.11, 'rgba(255,255,255,0.95)');
+    ellipse(ctx, e.x + e.s, e.y, e.s * 0.24, e.s * 0.11, 'rgba(255,255,255,0.95)');
+    circle(ctx, e.x - e.s - e.s * 0.1, e.y - e.s * 0.05, e.s * 0.13, 'rgba(255,255,255,0.95)');
+    circle(ctx, e.x + e.s + e.s * 0.1, e.y - e.s * 0.05, e.s * 0.13, 'rgba(255,255,255,0.95)');
+  },
+
+  // The fairground wheel: rim, spokes, hanging cabins and a lit hub.
+  // `cabins` and the hub colour are difference knobs.
+  wheel(ctx, e, t) {
+    const r = e.s, cx = e.x, cy = e.y - r * 1.55;
+    const cabins = e.cabins || 8;
+    const cols = ['#ff6b9d', '#ffd166', '#6be3ff', '#b8ff6b', '#ff9e4d', '#c77dff'];
+    line(ctx, cx - r * 0.62, e.y, cx, cy, shade(e.color, 0.75), 9);
+    line(ctx, cx + r * 0.62, e.y, cx, cy, shade(e.color, 0.75), 9);
+    line(ctx, cx - r * 0.62, e.y, cx + r * 0.62, e.y, shade(e.color, 0.65), 6);
+    const spin = t * 0.07;
+    for (let i = 0; i < cabins; i++) {
+      const a = spin + (i / cabins) * Math.PI * 2;
+      line(ctx, cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 'rgba(255,255,255,0.55)', 3);
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = e.color; ctx.lineWidth = 7; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3; ctx.stroke();
+    for (let i = 0; i < cabins; i++) {
+      const a = spin + (i / cabins) * Math.PI * 2;
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+      line(ctx, px, py, px, py + r * 0.14, 'rgba(255,255,255,0.8)', 3);
+      box(ctx, px - r * 0.13, py + r * 0.14, r * 0.26, r * 0.2, 6, cols[i % cols.length]);
+      tri(ctx, px - r * 0.16, py + r * 0.15, px + r * 0.16, py + r * 0.15, px, py + r * 0.02, shade(cols[i % cols.length], 0.8));
+      circle(ctx, px, py + r * 0.24, r * 0.045, 'rgba(255,255,255,0.9)');
+    }
+    // rim bulbs, twinkling in a seeded order both twins share
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const tw = 0.55 + 0.45 * Math.sin(t * 3 + i * 2.4);
+      ctx.globalAlpha = tw;
+      circle(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4.2, cols[i % cols.length]);
+    }
+    ctx.globalAlpha = 1;
+    circle(ctx, cx, cy, r * 0.17, e.color2 || '#ffd166');
+    circle(ctx, cx, cy, r * 0.09, '#ffffff');
+  },
+
+  // An arched footbridge over water, with rails and lamp posts.
+  // `lamps` is a difference knob.
+  bridge(ctx, e) {
+    const w = e.s * 2.4, deckY = e.y;
+    ctx.beginPath();
+    ctx.moveTo(e.x - w / 2, deckY);
+    ctx.quadraticCurveTo(e.x, deckY - e.s * 0.85, e.x + w / 2, deckY);
+    ctx.lineTo(e.x + w / 2, deckY + e.s * 0.34);
+    ctx.quadraticCurveTo(e.x, deckY - e.s * 0.45, e.x - w / 2, deckY + e.s * 0.34);
+    ctx.closePath(); ctx.fillStyle = e.color; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(e.x - w / 2, deckY - e.s * 0.06);
+    ctx.quadraticCurveTo(e.x, deckY - e.s * 0.92, e.x + w / 2, deckY - e.s * 0.06);
+    ctx.strokeStyle = shade(e.color, 1.25); ctx.lineWidth = 7; ctx.stroke();
+    const lamps = e.lamps || 3;
+    for (let i = 0; i < lamps; i++) {
+      const fx = lamps === 1 ? 0 : -0.36 + (i / (lamps - 1)) * 0.72;
+      const lx = e.x + fx * w;
+      const ly = deckY - e.s * 0.85 * (1 - Math.pow(fx * 2, 2) * 0.55) - e.s * 0.1;
+      line(ctx, lx, ly + e.s * 0.42, lx, ly, shade(e.color, 0.7), 4);
+      const glow = ctx.createRadialGradient(lx, ly - 6, 2, lx, ly - 6, 26);
+      glow.addColorStop(0, 'rgba(255,214,120,0.75)');
+      glow.addColorStop(1, 'rgba(255,214,120,0)');
+      circle(ctx, lx, ly - 6, 26, glow);
+      circle(ctx, lx, ly - 6, 7, '#ffe9a8');
+    }
+    for (let i = 0; i < 9; i++) {
+      const fx = -0.44 + i * 0.11;
+      const bx = e.x + fx * w;
+      const by = deckY - e.s * 0.85 * (1 - Math.pow(fx * 2, 2) * 0.55);
+      line(ctx, bx, by + e.s * 0.3, bx, by - e.s * 0.05, shade(e.color, 0.8), 3.5);
+    }
   },
 };
 
