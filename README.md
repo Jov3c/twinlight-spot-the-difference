@@ -5,10 +5,14 @@
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Jov3c/twinlight-spot-the-difference/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 
 **Twinlight** — a spot-the-difference game of procedurally painted twins.
-Six storybook scenes (a dawn harbour, an autumn hollow, a lantern festival,
-a desert oasis, a snowfall village and a coral reef) each hide 5–9
+Eight storybook scenes (a dawn harbour, an autumn hollow, a lantern
+festival, a desert oasis, a snowfall village, a coral reef with a turtle
+and jellyfish, a cherry-blossom park and windmill meadows) each hide 7–10
 differences in the right-hand twin: things vanish, change colour, grow
-stripes, swap sides or quietly appear. Chain finds to raise your combo
+stripes, swap sides or quietly appear — a harbour cat turns grey, festival
+bulbs go missing, the windmill grows a fifth blade. Layered silhouette
+horizons, god rays, sun glitter and foreground detail keep every panel
+dense. Chain finds to raise your combo
 multiplier, spend one of three hints when you are stuck, hold Shift for a
 magnifying lens — and mind the clock, because a wrong click costs five
 seconds. Keyboard play (arrows + Enter), pause, restart, synthesized sound
