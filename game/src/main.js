@@ -109,8 +109,9 @@ function endLevel(won) {
   announce(won ? 'Level clear.' : 'Time up.');
 }
 
-// Screenshot staging: ?shot=cover|night|reef|win poses a real mid-game state
-// (same code paths as play, just pre-found differences and a set clock).
+// Screenshot staging: ?shot=cover|night|reef|snow|win poses a real mid-game
+// state (same code paths as play, just pre-found differences and a set clock).
+// The cover pose also spends a hint, so the pulsing hint ring is on show.
 function applyShot(name) {
   const pose = (foundCount, timeLeft, score, combo) => {
     level().diffs.slice(0, foundCount).forEach((d, i) => {
@@ -122,9 +123,19 @@ function applyShot(name) {
     game.combo = combo;
     game.streak = combo;
   };
-  if (name === 'cover') pose(2, 107, 850, 3);
+  if (name === 'cover') {
+    pose(3, 142, 1150, 4);
+    const unfound = level().diffs.find((d) => !game.found.has(d.id));
+    if (unfound) {
+      game.hints = 2;
+      game.hintId = unfound.id;
+      game.hintUntil = performance.now() + 60000;
+    }
+    toast(level().diffs[2].label);
+  }
   else if (name === 'night') pose(3, 96, 1240, 4);
   else if (name === 'reef') pose(4, 88, 1690, 5);
+  else if (name === 'snow') pose(2, 121, 980, 3);
   else if (name === 'win') { pose(level().diffs.length, 74, 1980, 6); endLevel(true); }
 }
 
@@ -586,8 +597,9 @@ if (shot === 'menu') {
   syncHud();
 } else if (shot === 'night') startLevel(2, 'night');
 else if (shot === 'reef') startLevel(5, 'reef');
+else if (shot === 'snow') startLevel(4, 'snow');
 else if (shot === 'win') startLevel(1, 'win');
-else if (shot === 'cover') startLevel(0, 'cover');
+else if (shot === 'cover') startLevel(6, 'cover');
 else {
   game.timeLeft = level().time;
   showMenu();
