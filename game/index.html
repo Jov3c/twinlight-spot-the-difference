@@ -61,6 +61,10 @@
   .lvl .nm{font-size:17px;font-weight:900}
   .lvl .mt{font-size:12.5px;opacity:.9;margin-top:3px}
   .lvl.locked{opacity:.45;cursor:default}
+  #paceRow{display:flex;gap:10px;justify-content:center;margin:14px 0 2px}
+  .pace{background:rgba(255,255,255,.07);color:#d9c9f2;box-shadow:none;
+    border:1px solid rgba(255,255,255,.18);padding:8px 18px;font-size:14px}
+  .pace.on{background:linear-gradient(180deg,#ffd27a,#ffb84d);color:#2a1a08;border-color:#ffb84d}
   .row{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
   #toast{position:absolute;left:50%;top:16px;transform:translateX(-50%) translateY(-8px);z-index:6;
     background:rgba(20,12,40,.92);border:1px solid rgba(255,184,77,.6);color:#ffe2ae;
@@ -92,9 +96,14 @@
     <div class="overlay" id="menuOv">
       <div class="card">
         <h1><span style="color:#ffb84d">TWIN</span><span style="color:#ff6b9d">LIGHT</span></h1>
-        <p>Two pictures, almost twins. Hunt every difference before the light runs out.<br>
-        Chain finds to raise your combo — a wrong click costs 5 seconds.<br>
+        <p>Two pictures, almost twins. Twelve painted scenes, 111 differences to hunt<br>
+        before the light runs out. Chain finds to raise your combo.<br>
         Hold <b>Shift</b> for a magnifying lens, press <b>H</b> for a hint.</p>
+        <div id="paceRow">
+          <button class="pace" data-pace="zen">🌙 Zen · no rush</button>
+          <button class="pace" data-pace="classic">✨ Classic</button>
+          <button class="pace" data-pace="blitz">⚡ Blitz · double score</button>
+        </div>
         <div id="levelGrid"></div>
         <p class="keys">Mouse / touch to mark · Arrow keys + Enter work too · P pause · R restart · M mute</p>
       </div>
