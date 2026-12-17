@@ -4,7 +4,7 @@
 // for combo points, spend hints when stuck, and mind the misclick penalty.
 
 import { LEVELS, twinElements } from './levels.js';
-import { SCENE_W, SCENE_H, paintBackdrop, paintElement, paintWeather } from './paint.js';
+import { SCENE_W, SCENE_H, paintBackdrop, paintElement, paintWeather, paintFinish } from './paint.js';
 import * as sfx from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -51,6 +51,7 @@ const game = {
   ripples: [],            // misclick X marks {x, y, panel, at}
   floaters: [],           // floating score text {x, y, panel, text, at, good}
   shakeUntil: 0,
+  latestFound: null,
   lastTickSecond: -1,
   startedAt: 0,
 };
@@ -73,6 +74,7 @@ function startLevel(index, shot = null) {
   game.hints = pace().hints;
   game.timeLeft = Math.round(level().time * pace().time);
   game.hintId = null;
+  game.latestFound = null;
   game.ripples = [];
   game.floaters = [];
   game.lastTickSecond = -1;
@@ -126,7 +128,7 @@ function endLevel(won) {
 function applyShot(name) {
   const pose = (foundCount, timeLeft, score, combo) => {
     level().diffs.slice(0, foundCount).forEach((d, i) => {
-      game.found.add(d.id);
+      game.found.add(d.id); game.latestFound = d.id;
       game.foundAt.set(d.id, performance.now() - 4000 - i * 900);
     });
     game.timeLeft = timeLeft;
@@ -160,7 +162,7 @@ function markAt(sceneX, sceneY, panel) {
     !game.found.has(d.id) &&
     Math.hypot(sceneX - d.x, sceneY - d.y) <= d.r);
   if (hit) {
-    game.found.add(hit.id);
+    game.found.add(hit.id); game.latestFound = hit.id;
     game.foundAt.set(hit.id, performance.now());
     game.combo = Math.min(1 + game.streak, 8);
     const points = 100 * game.combo * pace().score;
@@ -213,14 +215,15 @@ function formatTime(sec) {
 
 function syncHud() {
   const lv = level();
-  $('levelName').textContent = lv.name;
-  $('levelSub').textContent = `${lv.sub} · ${pace().label}`;
+  $('levelName').textContent = `✦ ${lv.name}`;
+  $('levelSub').textContent = `Chapter ${game.levelIndex + 1} of ${LEVELS.length} · ${lv.sub} · ${pace().label}`;
   $('scoreV').textContent = game.score;
+  $('foundV').textContent = `${game.found.size}/${lv.diffs.length}`;
   $('comboV').textContent = `×${game.combo}`;
   $('comboStat').classList.toggle('hot', game.combo >= 3);
   $('timeV').textContent = formatTime(game.timeLeft);
   $('timeStat').classList.toggle('low', game.mode === 'playing' && game.timeLeft <= 20);
-  $('leftN').textContent = remaining();
+  $('leftN').textContent = `${game.found.size} / ${lv.diffs.length} found · ${remaining()} to go`;
   $('hintN').textContent = game.hints;
   $('hintBtn').disabled = game.hints <= 0 || game.mode !== 'playing';
   $('dots').innerHTML = lv.diffs.map((d) =>
@@ -305,22 +308,50 @@ function renderScene(buffer, elements, t) {
     (b.y + (b.kind === 'cloud' || b.kind === 'sun' || b.kind === 'moon' ? -400 : 0)));
   for (const el of sorted) paintElement(c, el, t);
   paintWeather(c, lv, t);
+  paintFinish(c, lv, t);
 }
 
-function drawRing(c, x, y, r, now, foundAt) {
+function drawRing(c, x, y, r, now, foundAt, latest = false) {
   const age = (now - foundAt) / 1000;
   const pop = age < 0.35 ? 1 + Math.sin((age / 0.35) * Math.PI) * 0.35 : 1;
   const breathe = 1 + Math.sin(now / 420) * 0.03;
   const rr = r * pop * breathe;
   c.save();
+  if (latest) { // the newest find glows gold so the eye lands on it first
+    const g = c.createRadialGradient(x, y, rr * 0.4, x, y, rr * 1.55);
+    g.addColorStop(0, 'rgba(255,209,102,0.34)');
+    g.addColorStop(1, 'rgba(255,209,102,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(x, y, rr * 1.55, 0, Math.PI * 2); c.fill();
+  }
+  // outer gold dashed halo + solid green ring + white inner keyline:
+  // one consistent green/gold language for "found" on both twins
+  c.beginPath(); c.arc(x, y, rr + 7, 0, Math.PI * 2);
+  c.strokeStyle = latest ? 'rgba(255,209,102,0.95)' : 'rgba(255,209,102,0.55)';
+  c.lineWidth = 3; c.setLineDash([7, 7]); c.lineDashOffset = -now / 60; c.stroke();
+  c.setLineDash([]);
   c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2);
-  c.strokeStyle = 'rgba(20,60,35,0.55)'; c.lineWidth = 9; c.stroke();
+  c.strokeStyle = 'rgba(20,60,35,0.55)'; c.lineWidth = 10; c.stroke();
   c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2);
   c.strokeStyle = '#3ddc84'; c.lineWidth = 5.5; c.stroke();
+  c.beginPath(); c.arc(x, y, rr - 5, 0, Math.PI * 2);
+  c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1.8; c.stroke();
+  // sparkle burst: four-point glints orbiting the ring
+  for (let i = 0; i < 4; i++) {
+    const a = now / 900 + i * Math.PI / 2;
+    const sx = x + Math.cos(a) * (rr + 13), sy = y + Math.sin(a) * (rr + 13);
+    const s = 6 + 3 * Math.sin(now / 300 + i * 1.7);
+    c.strokeStyle = 'rgba(255,243,207,0.9)'; c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(sx - s, sy); c.lineTo(sx + s, sy);
+    c.moveTo(sx, sy - s); c.lineTo(sx, sy + s);
+    c.stroke();
+  }
   // check badge
   const bx = x + rr * 0.72, by = y - rr * 0.72;
   c.beginPath(); c.arc(bx, by, 15, 0, Math.PI * 2);
   c.fillStyle = '#3ddc84'; c.fill();
+  c.lineWidth = 2.5; c.strokeStyle = '#ffd166'; c.stroke();
   c.strokeStyle = '#ffffff'; c.lineWidth = 3.5; c.lineCap = 'round'; c.lineJoin = 'round';
   c.beginPath();
   c.moveTo(bx - 7, by); c.lineTo(bx - 2, by + 6); c.lineTo(bx + 8, by - 6);
@@ -353,7 +384,10 @@ function draw(now) {
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
     ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
     ctx.beginPath(); ctx.roundRect(x - 5, y - 5, rect.w + 10, rect.h + 10, 18);
-    ctx.fillStyle = panel === 0 ? '#ffb84d' : '#ff6b9d';
+    const frameGrad = ctx.createLinearGradient(x, y, x + rect.w, y + rect.h);
+    if (panel === 0) { frameGrad.addColorStop(0, '#ffd27a'); frameGrad.addColorStop(1, '#ff8c42'); }
+    else { frameGrad.addColorStop(0, '#ff8fab'); frameGrad.addColorStop(1, '#c65d7b'); }
+    ctx.fillStyle = frameGrad;
     ctx.fill();
     ctx.restore();
     ctx.save();
@@ -369,7 +403,7 @@ function draw(now) {
         ctx.save();
         ctx.translate(toX(d.x), toY(d.y));
         ctx.scale(sx, sy);
-        drawRing(ctx, 0, 0, Math.max(d.r * 0.82, 30), now, game.foundAt.get(d.id) || now);
+        drawRing(ctx, 0, 0, Math.max(d.r * 0.82, 30), now, game.foundAt.get(d.id) || now, d.id === game.latestFound);
         ctx.restore();
       } else if (game.mode === 'lost') {
         ctx.save();

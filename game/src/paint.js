@@ -1114,3 +1114,74 @@ export function paintWeather(ctx, level, t) {
   }
   ctx.globalAlpha = 1;
 }
+
+// ---------- painterly finish ----------
+// A seeded paper-grain, a wash of top light and drifting bokeh sparkles,
+// painted identically over both twins (same seed, same clock) so the
+// finish can never itself become a difference. It turns flat vector
+// shapes into a printed storybook plate: grain in the sky, light pooling
+// at the top of the scene, and motes of gold dust hanging in the air.
+let grainPattern = null;
+function makeGrain(ctx) {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 256;
+  const c = tile.getContext('2d');
+  const img = c.createImageData(256, 256);
+  const rnd = seeded(4242);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 118 + Math.floor(rnd() * 120);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  return ctx.createPattern(tile, 'repeat');
+}
+
+export function paintFinish(ctx, level, t) {
+  // light pooling from the top of the plate
+  const wash = ctx.createLinearGradient(0, 0, 0, SCENE_H * 0.72);
+  wash.addColorStop(0, level.stars ? 'rgba(190,170,255,0.13)' : 'rgba(255,246,214,0.20)');
+  wash.addColorStop(0.55, 'rgba(255,255,255,0)');
+  wash.addColorStop(1, 'rgba(24,12,44,0.10)');
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+
+  // warm bokeh motes — bigger and slower than weather particles, so a
+  // still screenshot still reads as air with light in it
+  const rnd = seeded(level.seed * 131 + 17);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * SCENE_W + Math.sin(t * 0.5 + i * 2.3) * 14;
+    const y = rnd() * SCENE_H * 0.86 + Math.cos(t * 0.4 + i * 1.9) * 10;
+    const r = 7 + rnd() * 22;
+    const a = (level.stars ? 0.10 : 0.07) * (0.6 + 0.4 * Math.sin(t * 1.3 + i * 2.7));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,224,160,${a.toFixed(3)})`);
+    g.addColorStop(1, 'rgba(255,224,160,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // four-point glints on the brightest motes
+  for (let i = 0; i < 9; i++) {
+    const x = rnd() * SCENE_W, y = rnd() * SCENE_H * 0.7;
+    const s = 5 + rnd() * 7;
+    ctx.globalAlpha = 0.25 + 0.45 * Math.abs(Math.sin(t * 1.8 + i * 2.1));
+    ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - s, y); ctx.lineTo(x + s, y);
+    ctx.moveTo(x, y - s); ctx.lineTo(x, y + s);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  // paper grain over everything, printed-plate style
+  if (!grainPattern) grainPattern = makeGrain(ctx);
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = 0.16;
+  ctx.fillStyle = grainPattern;
+  ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+  ctx.restore();
+}
